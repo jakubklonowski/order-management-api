@@ -30,3 +30,5 @@
 ###> phpstan/phpstan ###
 /phpstan.neon
 ###< phpstan/phpstan ###
+
+*.local.*
