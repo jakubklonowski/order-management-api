@@ -15,8 +15,7 @@ step() {
 }
 
 step 'Starting containers'
-# compose waits for the database healthcheck before starting php,
-# because php declares depends_on: condition: service_healthy
+# compose waits for the database healthcheck before starting php
 docker compose up -d
 
 step 'Installing dependencies'
@@ -47,6 +46,13 @@ else
     admin_created=no
 fi
 
+step 'Seeding sample data'
+if docker compose exec -T php php bin/console app:seed; then
+    seeded=yes
+else
+    seeded=no
+fi
+
 NGINX_PORT="$(grep -E '^NGINX_PORT=' .env | cut -d= -f2)"
 ADMINER_PORT="$(grep -E '^ADMINER_PORT=' .env | cut -d= -f2)"
 MAILPIT_PORT="$(grep -E '^MAILPIT_PORT=' .env | cut -d= -f2)"
@@ -57,6 +63,16 @@ printf '  Run the tests:  docker compose exec php php bin/phpunit\n'
 printf '  Browse the DB:  http://localhost:%s\n' "${ADMINER_PORT:-8081}"
 printf '  Read the mail:  http://localhost:%s\n' "${MAILPIT_PORT:-8025}"
 
+if [ "${seeded}" = yes ]; then
+    cat <<EOF
+
+Sample data is loaded. Log in as a customer with:
+
+  customer1@example.com  pass1234
+  customer2@example.com  pass1234
+EOF
+fi
+
 if [ "${admin_created}" = no ]; then
     cat <<EOF
 
@@ -66,6 +82,7 @@ The admin account was not created. Read the error above:
   anything else     - everything else is ready, finish with:
 
   docker compose exec php php bin/console app:create-admin ${ADMIN_EMAIL}
+  docker compose exec php php bin/console app:seed
 EOF
     exit 0
 fi

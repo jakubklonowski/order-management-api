@@ -35,6 +35,7 @@ Their OpenAPI documentation is public.
 | | `PUT /api/orders/{id}/status` | admin |
 
 Additionally, an `app:create-admin` console command was created, as registration through the API can only create a customer, not an admin.
+A second one, `app:seed`, fills the dev database with sample data; [Trying it](#trying-it) lists what it creates.
 
 ### The stock model
 
@@ -93,6 +94,7 @@ What `setup.sh` does:
 - generates the JWT keypair
 - restarts the queue worker, which crash-loops on a fresh clone until the dependencies and the queue table exist
 - creates the admin account - setup asks for the password twice here before finishing its work
+- seeds sample data and prints the seeded logins
 - prints the URLs, Mailpit's included
 
 Every step is safe to repeat, so re-running is not a problem.
@@ -121,6 +123,10 @@ A message that fails is retried three times and then moves to the `failed` queue
 The quickest look is Swagger UI at **http://localhost:8080/api/doc**, where every endpoint
 can be browsed and tried: run `POST /api/login`, press **Authorize** and paste the token.
 Postman and Insomnia can also import the whole API from `/api/doc.json`.
+
+Setup also seeds the dev database with sample data: eight categories, 25 products with their stock, and six
+orders in every status from two customers, `customer1@example.com` and `customer2@example.com`, both with
+the password `pass1234`.
 
 The guided walkthrough below is plain `curl`, so it runs anywhere without importing anything.
 The same requests work unchanged in Postman or Insomnia — set the body type to JSON and
@@ -225,7 +231,7 @@ because the alert fires only when the threshold is crossed.
 docker compose exec php php bin/phpunit
 ```
 
-There are **196 tests, 637 assertions**, separated into three groups.
+There are **207 tests, 767 assertions**, separated into three groups.
 Unit tests are in `tests/Entity`, `tests/Enum` and `tests/EventListener` - they need no container.
 `tests/Command`, `tests/Messenger` and `tests/MessageHandler` boot the kernel: `tests/Messenger` reads the
 real queue table, and `tests/MessageHandler` runs the real handlers with a null mailer, so mails are asserted
@@ -344,6 +350,9 @@ join in `ProductRepository::paginate()`, measured on a three-product page:
 listing — one count, one fetch; the extra three were one inventory lookup per product,
 growing with the page size.
 
+**Sample data goes through the domain.** `app:seed` places orders with `OrderPlacer` and moves them with
+`OrderStatusChanger`, so stock, history and queued mail work on seeded data as on real data.
+
 ## Known problems
 
 Stated plainly rather than left to be discovered.
@@ -363,7 +372,6 @@ drift itself is still reachable. Order placement, where it actually matters, doe
 ## Further development
 
 - **Infection**, to automate the by-hand mutation checks described under Tests
-- **Seed data**, so a fresh setup has categories, products and stock to try the API against without creating them by hand first
 - **Domain indexes and a timestamp-precision migration** as schema changes
 - **Promo codes applied to order totals**, which is what the `bcmath` groundwork is for
 - **Row locking on the inventory endpoint**, closing the race described in the Known problems section above

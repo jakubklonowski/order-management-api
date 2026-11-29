@@ -57,4 +57,22 @@ class ProductRepository extends ServiceEntityRepository
             'total' => count($paginator),
         ];
     }
+
+    /**
+     * Tells whether any product's SKU starts with the given prefix.
+     * 
+     * Needed for SeedCommand.
+     */
+    public function hasSkuWithPrefix(string $prefix): bool
+    {
+        $found = $this->createQueryBuilder('p')
+            ->select('p.id')
+            ->andWhere('p.sku LIKE :prefix')
+            ->setParameter('prefix', addcslashes($prefix, '%_\\').'%')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return null !== $found;
+    }
 }

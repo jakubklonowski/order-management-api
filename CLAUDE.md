@@ -10,6 +10,7 @@ PHP, Composer and MySQL run only in Docker. Pass `-T` to `docker compose exec` w
 
 ```bash
 ./bin/setup.sh admin@example.com                                   # first-time setup, idempotent
+docker compose exec -T php php bin/console app:seed                # sample data for dev, idempotent, needs an admin
 docker compose exec -T php php bin/phpunit [file] [--filter name]
 docker compose exec -T php vendor/bin/php-cs-fixer fix --dry-run --diff
 docker compose exec -T php vendor/bin/phpstan analyse --memory-limit=1G
