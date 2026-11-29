@@ -60,7 +60,7 @@ class ProductRepository extends ServiceEntityRepository
 
     /**
      * Tells whether any product's SKU starts with the given prefix.
-     * 
+     *
      * Needed for SeedCommand.
      */
     public function hasSkuWithPrefix(string $prefix): bool
