@@ -93,7 +93,7 @@ What `setup.sh` does:
 - migrates the dev and test databases
 - generates the JWT keypair
 - restarts the queue worker, which crash-loops on a fresh clone until the dependencies and the queue table exist
-- creates the admin account - setup asks for the password twice here before finishing its work
+- creates the admin account - setup asks for the password twice here, and again (three tries) if it is rejected, before finishing its work
 - seeds sample data and prints the seeded logins
 - prints the URLs, Mailpit's included
 
@@ -231,7 +231,7 @@ because the alert fires only when the threshold is crossed.
 docker compose exec php php bin/phpunit
 ```
 
-There are **207 tests, 767 assertions**, separated into three groups.
+There are **210 tests, 775 assertions**, separated into three groups.
 Unit tests are in `tests/Entity`, `tests/Enum` and `tests/EventListener` - they need no container.
 `tests/Command`, `tests/Messenger` and `tests/MessageHandler` boot the kernel: `tests/Messenger` reads the
 real queue table, and `tests/MessageHandler` runs the real handlers with a null mailer, so mails are asserted

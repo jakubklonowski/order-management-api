@@ -20,6 +20,7 @@ final class CreateAdminCommandTest extends KernelTestCase
 
     private const EMAIL = 'admin@domain.pl';
     private const PASSWORD = 'pass1234';
+    private const ATTEMPTS = 3;
 
     private CommandTester $tester;
     private EntityManagerInterface $em;
@@ -37,7 +38,8 @@ final class CreateAdminCommandTest extends KernelTestCase
 
     private function runCommand(string $email = self::EMAIL, string $password = self::PASSWORD, ?string $confirm = null): int
     {
-        $this->tester->setInputs([$password, $confirm ?? $password]);
+        // the same pair on every attempt so the command rejects what was typed and not an empty answer from drained input
+        $this->tester->setInputs(array_merge(...array_fill(0, self::ATTEMPTS, [$password, $confirm ?? $password])));
 
         return $this->tester->execute(['email' => $email]);
     }
@@ -133,5 +135,35 @@ final class CreateAdminCommandTest extends KernelTestCase
         self::assertSame(Command::FAILURE, $this->runCommand(email: '  '.self::EMAIL.'  '));
 
         $this->assertUsersStored(1);
+    }
+
+    public function testAsksAgainAfterTooShortPassword(): void
+    {
+        $this->tester->setInputs(['short', 'short', self::PASSWORD, self::PASSWORD]);
+
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['email' => self::EMAIL]));
+
+        self::assertStringContainsString('Password must be at least 8 characters.', $this->tester->getDisplay());
+        $this->assertUsersStored(1);
+    }
+
+    public function testAsksAgainAfterMismatchedConfirmation(): void
+    {
+        $this->tester->setInputs([self::PASSWORD, 'different', self::PASSWORD, self::PASSWORD]);
+
+        self::assertSame(Command::SUCCESS, $this->tester->execute(['email' => self::EMAIL]));
+
+        self::assertStringContainsString('Passwords do not match', $this->tester->getDisplay());
+        $this->assertUsersStored(1);
+    }
+
+    public function testGivesUpAfterThreeRejectedPasswords(): void
+    {
+        // the 4th pair would be accepted so only the limit keeps the admin from being created
+        $this->tester->setInputs(['short', 'short', 'short', 'short', 'short', 'short', self::PASSWORD, self::PASSWORD]);
+
+        self::assertSame(Command::FAILURE, $this->tester->execute(['email' => self::EMAIL]));
+
+        $this->assertUsersStored(0);
     }
 }

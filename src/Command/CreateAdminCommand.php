@@ -26,6 +26,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
 )]
 final class CreateAdminCommand extends Command
 {
+    private const MAX_PASSWORD_ATTEMPTS = 3;
+    private const PASSWORDS_DIFFER = 'Passwords do not match';
+
     private ?string $password = null;
     private ?string $passwordConfirmation = null;
 
@@ -47,9 +50,22 @@ final class CreateAdminCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
-        // not an argument nor option - password won't reach shell history
-        $this->password = $this->askPassword($io, 'Password: ');
-        $this->passwordConfirmation = $this->askPassword($io, 'Repeat password: ');
+        for ($attempt = 1; $attempt <= self::MAX_PASSWORD_ATTEMPTS; ++$attempt) {
+            // not an argument nor option - password won't reach shell history
+            $this->password = $this->askPassword($io, 'Password: ');
+            $this->passwordConfirmation = $this->askPassword($io, 'Repeat password: ');
+
+            $problems = $this->passwordProblems();
+
+            // the last attempt has to be reported by execute()
+            if ([] === $problems || self::MAX_PASSWORD_ATTEMPTS === $attempt) {
+                return;
+            }
+
+            foreach ($problems as $problem) {
+                $io->error($problem);
+            }
+        }
     }
 
     private function askPassword(SymfonyStyle $io, string $label): string
@@ -63,6 +79,30 @@ final class CreateAdminCommand extends Command
         return rtrim((string) $io->askQuestion($question), "\r\n");
     }
 
+    /**
+     * What is wrong with the password and its confirmation.
+     *
+     * @return list<string>
+     */
+    private function passwordProblems(): array
+    {
+        if ($this->password !== $this->passwordConfirmation) {
+            return [self::PASSWORDS_DIFFER];
+        }
+
+        // the rules the API applies to a registration
+        $dto = new RegisterRequest();
+        $dto->setPassword((string) $this->password);
+
+        $problems = [];
+
+        foreach ($this->validator->validateProperty($dto, 'password') as $violation) {
+            $problems[] = $violation->getPropertyPath().': '.$violation->getMessage();
+        }
+
+        return $problems;
+    }
+
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
@@ -74,7 +114,7 @@ final class CreateAdminCommand extends Command
         }
 
         if ($this->password !== $this->passwordConfirmation) {
-            $io->error('Passwords do not match');
+            $io->error(self::PASSWORDS_DIFFER);
 
             return Command::FAILURE;
         }
