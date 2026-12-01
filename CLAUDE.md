@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Order & inventory REST API: Symfony 7.4, PHP 8.3, Doctrine ORM 3, MySQL 8.4, LexikJWT, Messenger. `README.md` has the endpoints, a walkthrough and the reasons behind each design choice. Read its "Decisions" and "Known problems" sections before changing behaviour.
+Order & inventory REST API: Symfony 7.4, PHP 8.3, Doctrine ORM 3, MySQL 8.4, LexikJWT, Messenger. `README.md` has the endpoints, a walkthrough and the known problems. The reasons behind the bigger design choices are in `docs/adr`. Read the ADRs and the README "Known problems" section before changing behaviour.
 
 If `CLAUDE.local.md` exists, read it too. It holds personal preferences that override this file.
 
@@ -66,7 +66,6 @@ docker compose restart worker                                      # after any P
 - Test names describe exactly what the body does.
 - Private helpers go at the top of the class.
 - Verify each test by breaking the code it guards and confirming that only that test fails.
-- README "Tests and quality" lists the remaining conventions.
 
 ## Docs
 
