@@ -143,7 +143,8 @@ final class CreateAdminCommandTest extends KernelTestCase
 
         self::assertSame(Command::SUCCESS, $this->tester->execute(['email' => self::EMAIL]));
 
-        self::assertStringContainsString('Password must be at least 8 characters.', $this->tester->getDisplay());
+        // text wrap because of terminal width failed this test at least once
+        self::assertStringContainsString('Password must be at least 8 characters.', (string) preg_replace('/\s+/', ' ', $this->tester->getDisplay()));
         $this->assertUsersStored(1);
     }
 
